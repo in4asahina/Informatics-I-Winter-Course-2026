@@ -183,7 +183,7 @@ function start() {
     $('fCount').textContent = n === all ? `全${all}人を表示しています。` : `条件に合う ${n}人 / 全${all}人 を表示しています。`;
     renderAdmin();
     if (!all) return;
-    if (!n) { $('stats').innerHTML = '<div><span>条件に合う生徒がいません</span><b>0</b><small>人</small></div>'; ['hist', 'hx', 'daisum', 'qtbl'].forEach(id => $(id).innerHTML = ''); $('meanNote').textContent = ''; return; }
+    if (!n) { $('stats').innerHTML = '<div><span>条件に合う生徒がいません</span><b>0</b><small>人</small></div>'; ['hist', 'hx', 'daisum', 'qtbl'].forEach(id => $(id).innerHTML = ''); return; }
     const sc = D.map(r => calc(r.a));
     const mean = sc.reduce((a, b) => a + b, 0) / n;
     const v = sc.reduce((a, b) => a + (b - mean) ** 2, 0) / n, sd = Math.sqrt(v);
@@ -191,11 +191,9 @@ function start() {
     $('stats').innerHTML = [['提出人数', n, '人'], ['平均点', f1(mean), '点'], ['分散', f1(v), ''], ['標準偏差', f1(sd), '点'], ['中央値', f1(med), '点']]
       .map(([k, x, u]) => `<div><span>${k}</span><b>${x}</b><small>${u}</small></div>`).join('');
     const bins = Array(10).fill(0); sc.forEach(x => bins[Math.min(9, Math.floor(x / 10))]++);
-    const mx = Math.max(...bins, 1), mb = Math.min(9, Math.floor(mean / 10));
-    $('hist').innerHTML = bins.map((c, i) => `<div class="${i === mb ? 'me' : ''}" style="height:${c / mx * 100}%" title="${i * 10}〜${i === 9 ? 100 : i * 10 + 9}点：${c}人"><em>${c || ''}</em></div>`).join('') +
-      `<span class="avg" style="left:${Math.min(100, mean)}%"><b>平均 ${f1(mean)}点</b></span>`;
+    const mx = Math.max(...bins, 1);
+    $('hist').innerHTML = bins.map((c, i) => `<div style="height:${c / mx * 100}%" title="${i * 10}〜${i === 9 ? 100 : i * 10 + 9}点：${c}人"><em>${c || ''}</em></div>`).join('');
     $('hx').innerHTML = bins.map((c, i) => `<span>${i * 10}${i === 9 ? '〜100' : '〜'}</span>`).join('');
-    $('meanNote').textContent = `赤い線が平均点（${f1(mean)}点）の位置、薄い色の棒が平均点を含む階級です。分散は（偏差の2乗の合計）÷人数で計算しています。`;
     $('daisum').innerHTML = R.q.map(d => { const m = D.reduce((t, r) => t + sumOf(r.a, it => it.dai === d.n), 0) / n; return `<div><span class="muted">第${d.n}問 平均</span><br><b>${f1(m)}</b><span class="muted"> / ${d.pt}点（${Math.round(m / d.pt * 100)}％）</span></div>`; }).join('');
     const qd = $('qDai').value, qf = $('qField').value, ql = $('qLow').checked;
     let rows = ITEMS.map((it, i) => { const c = { o: 0, x: 0, n: 0 }; D.forEach(r => c[r.a[it.id]]++); return { ...it, i, c, rate: c.o / n }; })
