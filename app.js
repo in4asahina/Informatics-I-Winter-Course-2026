@@ -144,6 +144,7 @@ function start() {
       goTo(first, lack.length ? first : first.querySelector('button')); return;
     }
     $('msg').hidden = true;
+    // 氏名（name）は結果画面の表示とこの端末への保存にだけ使い、データベースには送らない
     const rec = { kumi: $('kumi').value, ban: Number($('ban').value), name: $('shimei').value.trim().slice(0, 40), a: { ...ans } };
     const re = sentOnce;
     sending = true; const label = $('send').textContent; $('send').textContent = '送信中…';
@@ -169,7 +170,7 @@ function start() {
   // ---------- 集計 ----------
   let PUB = [];      // 集計用（組・解答・得点。氏名なし）
   let PRIV = [];     // 提出者一覧（管理者のみ）
-  let isAdmin = false;
+  let isAdmin = false, askDel = null;
   const qSort = { key: 'order', dir: 1 }, sSort = { key: 'kumi', dir: 1 };
   const f1 = x => x.toFixed(1);
   const pass = sc => { const k = $('fKumi').value, mn = $('fMin').value, mx = $('fMax').value; return r => (!k || r.kumi === k) && (mn === '' || calc(r.a) >= Number(mn)) && (mx === '' || calc(r.a) <= Number(mx)); };
@@ -187,13 +188,14 @@ function start() {
     const mean = sc.reduce((a, b) => a + b, 0) / n;
     const v = sc.reduce((a, b) => a + (b - mean) ** 2, 0) / n, sd = Math.sqrt(v);
     const srt = [...sc].sort((a, b) => a - b), med = n % 2 ? srt[(n - 1) / 2] : (srt[n / 2 - 1] + srt[n / 2]) / 2;
-    $('stats').innerHTML = [['提出人数', n, '人'], ['平均点', f1(mean), '点'], ['分散', f1(v), ''], ['標準偏差', f1(sd), '点'], ['中央値', f1(med), '点'], ['最高 / 最低（点）', srt[n - 1] + ' / ' + srt[0], '']]
+    $('stats').innerHTML = [['提出人数', n, '人'], ['平均点', f1(mean), '点'], ['分散', f1(v), ''], ['標準偏差', f1(sd), '点'], ['中央値', f1(med), '点']]
       .map(([k, x, u]) => `<div><span>${k}</span><b>${x}</b><small>${u}</small></div>`).join('');
     const bins = Array(10).fill(0); sc.forEach(x => bins[Math.min(9, Math.floor(x / 10))]++);
     const mx = Math.max(...bins, 1), mb = Math.min(9, Math.floor(mean / 10));
-    $('hist').innerHTML = bins.map((c, i) => `<div class="${i === mb ? 'me' : ''}" style="height:${c / mx * 100}%" title="${i * 10}〜${i === 9 ? 100 : i * 10 + 9}点：${c}人"><em>${c || ''}</em></div>`).join('');
+    $('hist').innerHTML = bins.map((c, i) => `<div class="${i === mb ? 'me' : ''}" style="height:${c / mx * 100}%" title="${i * 10}〜${i === 9 ? 100 : i * 10 + 9}点：${c}人"><em>${c || ''}</em></div>`).join('') +
+      `<span class="avg" style="left:${Math.min(100, mean)}%"><b>平均 ${f1(mean)}点</b></span>`;
     $('hx').innerHTML = bins.map((c, i) => `<span>${i * 10}${i === 9 ? '〜100' : '〜'}</span>`).join('');
-    $('meanNote').textContent = `平均点 ${f1(mean)} 点を含む階級を薄い色で示しています。分散は（偏差の2乗の合計）÷人数で計算しています。`;
+    $('meanNote').textContent = `赤い線が平均点（${f1(mean)}点）の位置、薄い色の棒が平均点を含む階級です。分散は（偏差の2乗の合計）÷人数で計算しています。`;
     $('daisum').innerHTML = R.q.map(d => { const m = D.reduce((t, r) => t + sumOf(r.a, it => it.dai === d.n), 0) / n; return `<div><span class="muted">第${d.n}問 平均</span><br><b>${f1(m)}</b><span class="muted"> / ${d.pt}点（${Math.round(m / d.pt * 100)}％）</span></div>`; }).join('');
     const qd = $('qDai').value, qf = $('qField').value, ql = $('qLow').checked;
     let rows = ITEMS.map((it, i) => { const c = { o: 0, x: 0, n: 0 }; D.forEach(r => c[r.a[it.id]]++); return { ...it, i, c, rate: c.o / n }; })
@@ -212,35 +214,55 @@ function start() {
   function renderAdmin() {
     $('adminPanel').hidden = !isAdmin; $('adminLink').hidden = isAdmin;
     if (!isAdmin) return;
-    const q = $('fName').value.trim();
-    const D = PRIV.filter(pass()).filter(r => !q || r.name.includes(q));
+    const D = PRIV.filter(pass());
     $('nSub').textContent = D.length;
     const DAIS = R.q.map(d => ['d' + d.n, `第${d.n}問`, it => it.dai === d.n]);
     const pad = x => String(x).padStart(2, '0');
-    const sv = { kumi: r => r.kumi + pad(r.ban), ban: r => r.ban, name: r => r.name, total: r => calc(r.a), t: r => r.t.getTime(), rev: r => r.rev };
+    const sv = { kumi: r => r.kumi + pad(r.ban), ban: r => r.ban, total: r => calc(r.a), t: r => r.t.getTime(), rev: r => r.rev };
     DAIS.forEach(([k, , fn]) => sv[k] = r => sumOf(r.a, fn));
     const h = sv[sSort.key] || sv.kumi;
     const list = [...D].sort((a, b) => { const A = h(a), B = h(b); return (typeof A === 'string' ? A.localeCompare(B, 'ja') : A - B) * sSort.dir; });
-    $('subs').innerHTML = `<tr>${th('組', 'kumi', sSort)}${th('番号', 'ban', sSort, 'r')}${th('氏名', 'name', sSort)}${DAIS.map(([k, lb]) => th(lb, k, sSort, 'r')).join('')}${th('合計', 'total', sSort, 'r')}${th('送信回数', 'rev', sSort, 'r')}${th('最終送信', 't', sSort)}</tr>` +
-      (list.length ? list.map(r => `<tr><td>${esc(r.kumi)}</td><td class="n">${r.ban}</td><td>${esc(r.name)}</td>${DAIS.map(([, , fn]) => `<td class="n">${sumOf(r.a, fn)}</td>`).join('')}<td class="n"><b>${calc(r.a)}</b></td><td class="n">${r.rev}</td><td>${r.t.getMonth() + 1}/${r.t.getDate()} ${pad(r.t.getHours())}:${pad(r.t.getMinutes())}</td></tr>`).join('')
+    $('subs').innerHTML = `<tr>${th('組', 'kumi', sSort)}${th('番号', 'ban', sSort, 'r')}${DAIS.map(([k, lb]) => th(lb, k, sSort, 'r')).join('')}${th('合計', 'total', sSort, 'r')}${th('送信回数', 'rev', sSort, 'r')}${th('最終送信', 't', sSort)}<th></th></tr>` +
+      (list.length ? list.map(r => { const key = r.kumi + '-' + r.ban; const ask = askDel === key;
+        return `<tr class="${ask ? 'asking' : ''}"><td>${esc(r.kumi)}</td><td class="n">${r.ban}</td>${DAIS.map(([, , fn]) => `<td class="n">${sumOf(r.a, fn)}</td>`).join('')}<td class="n"><b>${calc(r.a)}</b></td><td class="n">${r.rev}</td><td>${r.t.getMonth() + 1}/${r.t.getDate()} ${pad(r.t.getHours())}:${pad(r.t.getMinutes())}</td>` +
+          `<td class="del">${ask ? `<span class="q">${esc(r.kumi)}組${r.ban}番を削除しますか？</span><button type="button" class="dbtn yes" data-del="${esc(key)}">削除する</button><button type="button" class="dbtn" data-cancel="1">やめる</button>` : `<button type="button" class="dbtn" data-ask="${esc(key)}">削除</button>`}</td></tr>`; }).join('')
         : `<tr><td colspan="${DAIS.length + 6}" class="muted">該当する提出者がいません</td></tr>`);
   }
   function onSort(st, e) {
     const b = e.target.closest('button.sh'); if (!b) return; const k = b.dataset.k;
-    if (st.key === k) st.dir = -st.dir; else { st.key = k; st.dir = (st === sSort && !['kumi', 'ban', 'name'].includes(k)) ? -1 : 1; }
+    if (st.key === k) st.dir = -st.dir; else { st.key = k; st.dir = (st === sSort && !['kumi', 'ban'].includes(k)) ? -1 : 1; }
     renderDash();
   }
   $('qtbl').addEventListener('click', e => onSort(qSort, e));
-  $('subs').addEventListener('click', e => onSort(sSort, e));
-  ['fKumi', 'fMin', 'fMax', 'qDai', 'qField', 'qLow', 'fName'].forEach(id => $(id).addEventListener('input', renderDash));
+  $('subs').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ask) { askDel = b.dataset.ask; renderAdmin(); return; }
+    if (b.dataset.cancel) { askDel = null; renderAdmin(); return; }
+    if (b.dataset.del) {
+      const [kumi, ban] = b.dataset.del.split('-'); b.textContent = '削除中…'; b.disabled = true;
+      try { await store.remove(kumi, Number(ban)); askDel = null; $('csvMsg').textContent = `${kumi}組${ban}番の記録を削除しました。`; }
+      catch (err) { $('csvMsg').textContent = '削除できませんでした。Firebaseのルールが最新か確認してください。'; console.error(err); }
+      renderDash(); return;
+    }
+    onSort(sSort, e);
+  });
+  ['fKumi', 'fMin', 'fMax', 'qDai', 'qField', 'qLow'].forEach(id => $(id).addEventListener('input', renderDash));
   $('fReset').addEventListener('click', () => { ['fKumi', 'fMin', 'fMax'].forEach(id => $(id).value = ''); renderDash(); });
-  $('copy').addEventListener('click', async () => {
-    const q = $('fName').value.trim();
-    const D = PRIV.filter(pass()).filter(r => !q || r.name.includes(q)).sort((a, b) => a.kumi.localeCompare(b.kumi) || a.ban - b.ban);
-    const head = ['組', '出席番号', '氏名', ...ITEMS.map(it => `第${it.dai}問${it.st}${it.sym}`), '合計'];
-    const lines = [head.join(',')].concat(D.map(r => [r.kumi, r.ban, '"' + r.name.replace(/"/g, '""') + '"', ...ITEMS.map(it => MARK[r.a[it.id]]), calc(r.a)].join(',')));
-    try { await navigator.clipboard.writeText(lines.join('\n')); $('copyMsg').textContent = 'コピーしました。Excelに貼り付けられます。'; }
-    catch (e) { $('copyMsg').textContent = 'この環境ではコピーできませんでした。'; }
+  // CSV で保存（Excel で開けるよう、文字コードは BOM 付き UTF-8）
+  $('csv').addEventListener('click', () => {
+    const D = PRIV.filter(pass()).sort((a, b) => a.kumi.localeCompare(b.kumi) || a.ban - b.ban);
+    const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const pad = x => String(x).padStart(2, '0');
+    const head = ['組', '出席番号', ...PARTS.map(([lb]) => lb), '合計', ...FN.filter(([k]) => ITEMS.some(it => it.f === k)).map(([k, nm]) => `分野${k} ${nm}`), '送信回数', '最終送信', ...ITEMS.map(it => `第${it.dai}問 ${it.st} ${it.sym}`)];
+    const lines = [head.map(q).join(',')].concat(D.map(r => [r.kumi, r.ban, ...PARTS.map(([, fn]) => sumOf(r.a, fn)), calc(r.a),
+      ...FN.filter(([k]) => ITEMS.some(it => it.f === k)).map(([k]) => sumOf(r.a, it => it.f === k)), r.rev,
+      `${r.t.getFullYear()}/${r.t.getMonth() + 1}/${r.t.getDate()} ${pad(r.t.getHours())}:${pad(r.t.getMinutes())}`, ...ITEMS.map(it => MARK[r.a[it.id]])].map(q).join(',')));
+    const d = new Date();
+    const name = `${R.title}_集計_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.csv`;
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv' }));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    $('csvMsg').textContent = `${D.length}人分を「${name}」として保存しました。`;
   });
 
   // 管理者ログイン
@@ -285,13 +307,11 @@ function demoStore({ R, ITEMS, calc, setPub, setAdmin }) {
   $('demoNote').hidden = false; $('again').hidden = false;
   $('live').classList.remove('on'); $('liveTxt').textContent = '試作モード（サンプルデータ）';
   let seed = 20261209; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const LAST = ['青木', '石田', '上野', '江口', '大西', '加藤', '木村', '小林', '佐藤', '清水', '鈴木', '高橋', '田中', '中村', '西川', '野口', '長谷川', '藤井', '松本', '三浦', '村上', '森', '山田', '渡辺'];
-  const FIRST = ['陽菜', '蓮', '結衣', '湊', '葵', '悠真', '凛', '大和', '芽依', '颯太', '美咲', '陸', '彩花', '翔', '咲良', '樹', '優奈', '健太', '莉子', '拓海', '真央', '航', '花音', '亮'];
   const hard = new Set(ITEMS.filter(() => rnd() < .25).map(it => it.id));
-  const DATA = LAST.map((l, i) => {
+  const DATA = Array.from({ length: 24 }, (_, i) => {
     const skill = .45 + rnd() * .5, a = {};
     ITEMS.forEach(it => { const base = hard.has(it.id) ? .45 : .78; const pr = Math.min(.97, base * (.6 + skill * .7)); const r = rnd(); a[it.id] = r < pr ? 'o' : (r < pr + (1 - pr) * (it.dai >= 3 ? .3 : .1) ? 'n' : 'x'); });
-    return { kumi: 'ABCDEFGH'[i % 8], ban: 1 + Math.floor(i / 8) * 14 + Math.floor(rnd() * 13), name: l + ' ' + FIRST[i], a, t: new Date(2026, 11, 9, 10, 15 + Math.floor(i / 3), Math.floor(rnd() * 60)), rev: 1 };
+    return { kumi: 'ABCDEFGH'[i % 8], ban: 1 + Math.floor(i / 8) * 14 + Math.floor(rnd() * 13), a, t: new Date(2026, 11, 9, 10, 15 + Math.floor(i / 3), Math.floor(rnd() * 60)), rev: 1 };
   });
   const push = () => { setPub(DATA.map(r => ({ kumi: r.kumi, a: r.a }))); setAdmin(admin, DATA); };
   let admin = false;
@@ -299,12 +319,13 @@ function demoStore({ R, ITEMS, calc, setPub, setAdmin }) {
   return {
     async submit(rec) {
       const i = DATA.findIndex(r => r.kumi === rec.kumi && r.ban === rec.ban);
-      const row = { ...rec, t: new Date(), rev: i >= 0 ? DATA[i].rev + 1 : 1 };
+      const row = { kumi: rec.kumi, ban: rec.ban, a: rec.a, t: new Date(), rev: i >= 0 ? DATA[i].rev + 1 : 1 };
       if (i >= 0) DATA[i] = row; else DATA.push(row);
       push();
     },
     async login(pw) { if (pw !== String(window.ADMIN_PASSWORD)) throw new Error('bad'); admin = true; push(); },
     async logout() { admin = false; push(); },
+    async remove(kumi, ban) { const i = DATA.findIndex(r => r.kumi === kumi && r.ban === ban); if (i >= 0) DATA.splice(i, 1); push(); },
   };
 }
 
@@ -341,7 +362,7 @@ function firebaseStore({ R, ITEMS, enc, dec, calc, setPub, setAdmin }) {
       Object.keys(v).forEach(key => {
         const d = v[key] || {}; const a = dec(d.a); const ban = Number(d.ban);
         if (a && /^[A-H]$/.test(d.kumi) && ban >= 1 && ban <= 45)
-          rows.push({ kumi: d.kumi, ban, name: String(d.name || ''), a, t: new Date(Number(d.at) || 0), rev: Number(d.rev) || 1 });
+          rows.push({ kumi: d.kumi, ban, a, t: new Date(Number(d.at) || 0), rev: Number(d.rev) || 1 });
       });
       $('live').classList.add('on'); $('liveTxt').textContent = 'リアルタイム更新中';
       push();
@@ -359,11 +380,12 @@ function firebaseStore({ R, ITEMS, enc, dec, calc, setPub, setAdmin }) {
       const { dbM, db } = await ready;
       const key = `${rec.kumi}-${rec.ban}`;
       await dbM.update(dbM.ref(db, `seigo/${R.id}/${key}`), {
-        kumi: rec.kumi, ban: rec.ban, name: rec.name, a: enc(rec.a), score: calc(rec.a),
+        kumi: rec.kumi, ban: rec.ban, name: null, a: enc(rec.a), score: calc(rec.a),   // 氏名は送らない（null で以前の値も消す）
         at: dbM.serverTimestamp(), rev: dbM.increment(1),
       });
     },
     async login(pw) { if (pw !== String(window.ADMIN_PASSWORD)) throw new Error('bad'); admin = true; push(); },
     async logout() { admin = false; push(); },
+    async remove(kumi, ban) { const { dbM, db } = await ready; await dbM.remove(dbM.ref(db, `seigo/${R.id}/${kumi}-${ban}`)); },
   };
 }
