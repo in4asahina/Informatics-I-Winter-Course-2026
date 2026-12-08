@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MARK = { o: '◯', x: '✕', n: '‐' };
 const FN = window.FIELDS;
-const APP_VERSION = '20261208e';   // 画面右下に表示する版番号（更新が反映されたかの確認用）
+const APP_VERSION = '20261208f';   // 画面右下に表示する版番号（更新が反映されたかの確認用）
 // 画面右上の接続状態
 function setConn(state, text) { const c = $('conn'); c.classList.remove('ok', 'bad'); if (state) c.classList.add(state); $('connTxt').textContent = text; }
 if (!window.FIREBASE_CONFIG) setConn('', 'Firebase未接続（試作モード）'); else setConn('', 'Firebase接続中…');
@@ -162,6 +162,18 @@ function start() {
     sending = false; sentOnce = true; $('send').textContent = '再送信';
     try { localStorage.setItem(LS, JSON.stringify({ kumi: rec.kumi, ban: rec.ban, name: rec.name, a: enc(rec.a) })); } catch (e) { }
     showResult(rec, re);
+  });
+  // 入力内容をリセット（画面とこの端末の保存だけを消す。データベースは触らない）
+  $('resetAsk').addEventListener('click', () => { $('resetAsk').hidden = true; $('resetConfirm').hidden = false; });
+  $('resetNo').addEventListener('click', () => { $('resetAsk').hidden = false; $('resetConfirm').hidden = true; });
+  $('resetYes').addEventListener('click', () => {
+    ans = {}; sentOnce = false;
+    who.forEach(id => { $(id).value = ''; $(id).classList.remove('err'); });
+    document.querySelectorAll('.row').forEach(r => r.classList.remove('miss'));
+    try { localStorage.removeItem(LS); } catch (e) { }
+    $('send').textContent = '送信'; $('loaded').hidden = true; $('msg').hidden = true;
+    $('resetAsk').hidden = false; $('resetConfirm').hidden = true;
+    paint(); refresh(); window.scrollTo({ top: 0 });
   });
   $('back').addEventListener('click', () => {
     $('form').hidden = false; $('bar').hidden = false; $('done').hidden = true; refresh(); window.scrollTo({ top: 0 });

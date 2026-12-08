@@ -6,7 +6,7 @@
 <title>第5回 集計フォーム</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261208e">
+<link rel="stylesheet" href="style.css?v=20261208f">
 </head>
 <body>
 
@@ -35,11 +35,15 @@
     <div class="who">
       <div><label for="kumi">組</label><select id="kumi"><option value="">選択</option></select></div>
       <div><label for="ban">出席番号</label><select id="ban"><option value="">選択</option></select></div>
-      <div class="nm"><label for="shimei">氏名</label><input id="shimei" autocomplete="name" placeholder="例：新宿 花子"></div>
+      <div class="nm"><label for="shimei">氏名</label><input id="shimei" autocomplete="name" placeholder="例：新宿　花子"></div>
     </div>
     <p class="loaded" id="loaded" hidden>前回送信した内容を読み込みました。直したい箇所を選び直して「再送信」を押してください。</p>
     <p class="muted" style="margin:0 0 14px">すべての解答記号について、正解なら◯、不正解なら✕、空欄のままだった（未解答）なら‐を選んでください。</p>
     <div id="qs"></div>
+    <div class="reset" id="resetBox">
+      <button type="button" class="resetbtn" id="resetAsk">入力内容をリセット</button>
+      <span id="resetConfirm" hidden><span class="muted">画面の入力をすべて消します（送信済みの記録は消えません）。</span><button type="button" class="resetbtn yes" id="resetYes">リセットする</button><button type="button" class="resetbtn" id="resetNo">やめる</button></span>
+    </div>
   </form>
   <div class="done" id="done" hidden>
     <p class="muted" id="doneWho"></p>
@@ -131,8 +135,8 @@
 </div>
 
 <script>window.KAI = '5';  // この回の番号（rounds.js の '5' を使う）</script>
-<script src="rounds.js?v=20261208e"></script>
-<script src="firebase-config.js?v=20261208e"></script>
-<script type="module" src="app.js?v=20261208e"></script>
+<script src="rounds.js?v=20261208f"></script>
+<script src="firebase-config.js?v=20261208f"></script>
+<script type="module" src="app.js?v=20261208f"></script>
 </body>
 </html>

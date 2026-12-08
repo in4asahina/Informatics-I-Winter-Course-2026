@@ -186,3 +186,10 @@ td.del .q{font-size:13px}
 /* 5つの数値 */
 
 .nmnote{display:block;font-size:12px;color:var(--sub);margin-top:3px}
+
+/* 入力内容をリセット（目立たないボタン） */
+.reset{display:flex;justify-content:flex-end;margin:-4px 0 8px}
+.reset #resetConfirm{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:flex-end}
+.reset #resetConfirm[hidden]{display:none}
+.resetbtn{background:none;border:1px solid var(--line);border-radius:6px;color:var(--sub);font-size:12px;padding:4px 10px;min-height:30px;cursor:pointer}
+.resetbtn.yes{border-color:var(--ng);color:var(--ng)}
