@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MARK = { o: '◯', x: '✕', n: '‐' };
 const FN = window.FIELDS;
-const APP_VERSION = '20261208d';   // 画面右下に表示する版番号（更新が反映されたかの確認用）
+const APP_VERSION = '20261208e';   // 画面右下に表示する版番号（更新が反映されたかの確認用）
 // 画面右上の接続状態
 function setConn(state, text) { const c = $('conn'); c.classList.remove('ok', 'bad'); if (state) c.classList.add(state); $('connTxt').textContent = text; }
 if (!window.FIREBASE_CONFIG) setConn('', 'Firebase未接続（試作モード）'); else setConn('', 'Firebase接続中…');
