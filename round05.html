@@ -35,7 +35,7 @@
     <div class="who">
       <div><label for="kumi">組</label><select id="kumi"><option value="">選択</option></select></div>
       <div><label for="ban">出席番号</label><select id="ban"><option value="">選択</option></select></div>
-      <div class="nm"><label for="shimei">氏名</label><input id="shimei" autocomplete="name" placeholder="例：新宿 花子"></div>
+      <div class="nm"><label for="shimei">氏名</label><input id="shimei" autocomplete="name" placeholder="例：新宿 花子"><small class="nmnote">氏名は送信されず、この端末にだけ残ります。</small></div>
     </div>
     <p class="loaded" id="loaded" hidden>前回送信した内容を読み込みました。直したい箇所を選び直して「再送信」を押してください。</p>
     <p class="muted" style="margin:0 0 14px">すべての解答記号について、正解なら◯、不正解なら✕、空欄のままだった（未解答）なら‐を選んでください。</p>
@@ -110,13 +110,10 @@
       <h2>提出者一覧（<span id="nSub">0</span>人）</h2>
       <button class="ghost" id="logout" type="button">管理者ログアウト</button>
     </div>
-    <div class="filt">
-      <div class="grow"><label for="fName">氏名で検索</label><input id="fName" type="search" placeholder="例：佐藤"></div>
-      <p class="muted fcount">列の見出しを押すと並び替えます。上の組・得点の条件もこの一覧に反映されます。</p>
-    </div>
+    <p class="muted" style="margin:0 0 8px">列の見出しを押すと並び替えます。上の組・得点の条件もこの一覧に反映されます。氏名は記録していません（組・出席番号で区別します）。</p>
     <div class="scroll"><table class="q" id="subs"></table></div>
-    <button class="ghost copy" id="copy" type="button">CSV形式でコピー</button>
-    <span class="muted" id="copyMsg"></span>
+    <button class="ghost copy" id="csv" type="button">CSVで保存</button>
+    <span class="muted" id="csvMsg"></span>
   </div>
   <button class="adminlink" id="adminLink" type="button">管理者</button>
 </section>
