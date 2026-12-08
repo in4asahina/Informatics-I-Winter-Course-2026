@@ -151,7 +151,11 @@ function start() {
     try { await store.submit(rec); }
     catch (e) {
       sending = false; $('send').textContent = label;
-      $('msg').hidden = false; $('msg').textContent = '送信できませんでした。通信状態を確かめて、もう一度押してください。';
+      const code = String((e && (e.code || e.message)) || '');
+      $('msg').hidden = false;
+      $('msg').textContent = /PERMISSION_DENIED|permission/i.test(code) ? '保存が許可されませんでした。先生に伝えてください（Firebaseのルールの確認が必要です）。'
+        : code === 'timeout' ? '通信できませんでした。電波のよい場所で、もう一度「' + label + '」を押してください。'
+        : '送信できませんでした。もう一度押してください。（' + code.slice(0, 60) + '）';
       console.error(e); return;
     }
     sending = false; sentOnce = true; $('send').textContent = '再送信';
@@ -377,10 +381,15 @@ function firebaseStore({ R, ITEMS, enc, dec, calc, setPub, setAdmin }) {
     async submit(rec) {
       const { dbM, db } = await ready;
       const key = `${rec.kumi}-${rec.ban}`;
-      await dbM.update(dbM.ref(db, `seigo/${R.id}/${key}`), {
-        kumi: rec.kumi, ban: rec.ban, name: null, a: enc(rec.a), score: calc(rec.a),   // 氏名は送らない（null で以前の値も消す）
-        at: dbM.serverTimestamp(), rev: dbM.increment(1),
+      // 同じ組・番号の記録があれば送信回数を1増やす（いま受け取っているデータから数える）
+      const cur = rows.find(r => r.kumi === rec.kumi && r.ban === rec.ban);
+      // set は記録をまるごと置きかえる（上書き）。氏名は送らない
+      const job = dbM.set(dbM.ref(db, `seigo/${R.id}/${key}`), {
+        kumi: rec.kumi, ban: rec.ban, a: enc(rec.a), score: calc(rec.a),
+        at: dbM.serverTimestamp(), rev: (cur ? cur.rev : 0) + 1,
       });
+      // 15秒たってもFirebaseから返事がなければ失敗として知らせる
+      await Promise.race([job, new Promise((_, ng) => setTimeout(() => ng(new Error('timeout')), 15000))]).catch(e => { throw (e && e.message === 'timeout') ? { code: 'timeout' } : e; });
     },
     async login(pw) { if (pw !== String(window.ADMIN_PASSWORD)) throw new Error('bad'); admin = true; push(); },
     async logout() { admin = false; push(); },
