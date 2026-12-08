@@ -101,8 +101,8 @@ h2{font-size:18px;margin:0}
 .stats b{font-size:clamp(24px,4vw,32px);font-variant-numeric:tabular-nums;white-space:nowrap}
 .stats small{font-size:14px;color:var(--sub);margin-left:2px}
 .panel{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:20px}
-@media(min-width:520px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(min-width:900px){.stats{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+
 .panel>header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .hist{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;align-items:end;height:200px;border-bottom:1px solid var(--ink);padding-top:22px}
 .hist div{position:relative;background:var(--main);border-radius:4px 4px 0 0;min-height:1px}
@@ -174,3 +174,19 @@ th.r{text-align:right}th.r button.sh{justify-content:flex-end}
 .conn i{width:9px;height:9px;border-radius:50%;background:var(--na)}
 .conn.ok{color:var(--go)}.conn.ok i{background:var(--go)}
 .conn.bad{color:var(--todo)}.conn.bad i{background:var(--todo)}
+
+/* 平均点のライン */
+.hist{position:relative}
+.hist .avg{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--ok);z-index:1;pointer-events:none}
+.hist .avg b{position:absolute;top:-4px;left:4px;font-size:12px;color:var(--ok);white-space:nowrap;background:var(--bg);padding:0 3px}
+/* 削除ボタン */
+td.del{text-align:right}
+.dbtn{border:1px solid var(--line);background:var(--bg);border-radius:6px;font-size:13px;padding:3px 10px;min-height:30px;cursor:pointer;margin-left:6px}
+.dbtn.yes{background:var(--ok);border-color:var(--ok);color:#fff}
+tr.asking td{background:var(--warn)}
+td.del .q{font-size:13px}
+/* 5つの数値 */
+@media(min-width:600px){.stats{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:599px){.stats div:first-child{grid-column:1/-1}}
+
+.nmnote{display:block;font-size:12px;color:var(--sub);margin-top:3px}
