@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MARK = { o: '◯', x: '✕', n: '‐' };
 const FN = window.FIELDS;
-const APP_VERSION = '20261208g';   // 画面右下に表示する版番号（更新が反映されたかの確認用）
+const APP_VERSION = '20261208h';   // 画面右下に表示する版番号（更新が反映されたかの確認用）
 // 画面右上の接続状態
 function setConn(state, text) { const c = $('conn'); c.classList.remove('ok', 'bad'); if (state) c.classList.add(state); $('connTxt').textContent = text; }
 if (!window.FIREBASE_CONFIG) setConn('', 'Firebase未接続（試作モード）'); else setConn('', 'Firebase接続中…');
@@ -118,7 +118,6 @@ function start() {
 
   function showResult(rec, re) {
     $('form').hidden = true; $('bar').hidden = true; $('done').hidden = false;
-    $('resent').hidden = !re;
     $('doneWho').textContent = `${rec.kumi}組 ${rec.ban}番　${rec.name}`;
     $('doneScore').textContent = calc(rec.a) + ' 点';
     const fr = (a, b) => `<span class="fr"><b>${a}</b><i>/</i><small>${b}</small></span>`;

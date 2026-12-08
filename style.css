@@ -204,3 +204,5 @@ tr.picked td{background:var(--warn)}
 .bulk #delAsk[hidden]{display:none}
 .bulk .q{font-size:13px}
 .dbtn:disabled{opacity:.45;cursor:default}
+.reset.backbox{gap:6px;margin:12px 0 0;flex-wrap:wrap;max-width:560px}
+.reset.backbox .resetbtn{white-space:nowrap}

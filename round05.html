@@ -6,7 +6,7 @@
 <title>第5回 集計フォーム</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261208g">
+<link rel="stylesheet" href="style.css?v=20261208h">
 </head>
 <body>
 
@@ -54,12 +54,10 @@
     <div class="scroll"><table class="tr2" id="doneTbl"></table></div>
     <p class="muted" style="margin:16px 0 6px">正解・配点一覧の出題分野表（分野ごとの得点 / 配点）</p>
     <div class="scroll"><table class="tr2" id="fieldTbl"></table></div>
-    <div style="height:20px"></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button class="send" id="back" type="button" style="background:var(--ink);color:var(--bg)">入力画面に戻って修正する</button>
-      <button class="ghost" id="again" type="button" hidden>別の生徒として入力する（試作用）</button>
+    <div class="reset backbox">
+      <button class="resetbtn" id="again" type="button" hidden>別の生徒として入力する（試作用）</button>
+      <button class="resetbtn" id="back" type="button">入力画面に戻って修正する</button>
     </div>
-    <p class="muted" id="resent" hidden style="margin-top:12px">修正した内容で再送信しました。前回の送信内容は置き換えられています。</p>
   </div>
 </main>
 <div class="bar" id="bar" hidden>
@@ -139,8 +137,8 @@
 </div>
 
 <script>window.KAI = '5';  // この回の番号（rounds.js の '5' を使う）</script>
-<script src="rounds.js?v=20261208g"></script>
-<script src="firebase-config.js?v=20261208g"></script>
-<script type="module" src="app.js?v=20261208g"></script>
+<script src="rounds.js?v=20261208h"></script>
+<script src="firebase-config.js?v=20261208h"></script>
+<script type="module" src="app.js?v=20261208h"></script>
 </body>
 </html>
