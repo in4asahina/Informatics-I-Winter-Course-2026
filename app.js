@@ -8,6 +8,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MARK = { o: '◯', x: '✕', n: '‐' };
 const FN = window.FIELDS;
+const APP_VERSION = '20261208d';   // 画面右下に表示する版番号（更新が反映されたかの確認用）
 // 画面右上の接続状態
 function setConn(state, text) { const c = $('conn'); c.classList.remove('ok', 'bad'); if (state) c.classList.add(state); $('connTxt').textContent = text; }
 if (!window.FIREBASE_CONFIG) setConn('', 'Firebase未接続（試作モード）'); else setConn('', 'Firebase接続中…');
@@ -271,13 +272,19 @@ function start() {
   const openLogin = () => { if (isAdmin) return; $('login').hidden = false; $('loginMsg').hidden = true; $('pw').value = ''; setTimeout(() => $('pw').focus(), 30); };
   // 閉じたあとのフォーカス先：ログインできたら提出者一覧の見出し、閉じただけなら「管理者」リンク
   const closeLogin = () => { $('login').hidden = true; if (isAdmin) { $('adminPanel').querySelector('h2').setAttribute('tabindex', '-1'); $('adminPanel').querySelector('h2').focus(); } else $('adminLink').focus(); };
+  // ログイン：パスワードを確かめたら、先にダイアログを閉じてから一覧を表示する
+  // （一覧の表示で問題が起きても、ダイアログが残らないようにするため）
+  let loginAt = 0;
   const doLogin = async () => {
-    $('loginGo').textContent = '確認中…';
-    try { await store.login($('pw').value); closeLogin(); }
-    catch (e) { $('loginMsg').hidden = false; $('loginMsg').textContent = 'パスワードが違います。'; }
-    $('loginGo').textContent = 'ログイン';
+    if ($('pw').value !== String(window.ADMIN_PASSWORD)) { $('loginMsg').hidden = false; $('loginMsg').textContent = 'パスワードが違います。'; $('pw').select(); return; }
+    loginAt = Date.now();
+    $('login').hidden = true;
+    try { await store.login($('pw').value); } catch (e) { console.error(e); }
+    $('pw').value = '';
+    closeLogin();
   };
-  $('adminLink').addEventListener('click', openLogin);
+  // ログイン直後（1秒以内）に「管理者」リンクが押されたことになっても、ダイアログを開かない
+  $('adminLink').addEventListener('click', () => { if (Date.now() - loginAt < 1000) return; openLogin(); });
   $('loginCancel').addEventListener('click', closeLogin);
   $('loginGo').addEventListener('click', doLogin);
   // Enter でログイン。preventDefault で、Enter が次の要素（「管理者」リンク）を押したことにならないようにする
@@ -303,6 +310,7 @@ function start() {
   if (window.FIREBASE_CONFIG) store = firebaseStore({ R, ITEMS, enc, dec, calc, setPub, setAdmin });
   else store = demoStore({ R, ITEMS, calc, setPub, setAdmin });
 
+  if ($('ver')) $('ver').textContent = '版 ' + APP_VERSION;
   route(); refresh();
 }
 
