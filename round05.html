@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第5回 集計フォーム</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap wide">
+    <div>
+      <div class="ttl"><h1 id="title">集計フォーム</h1><p class="conn" id="conn" role="status"><i></i><span id="connTxt">確認中…</span></p></div>
+      <p class="demo" id="demoNote" hidden>試作モードです（Firebaseの設定がまだないため、送信内容と集計はこの画面の中だけで動き、保存されません）。</p>
+    </div>
+    <nav class="tabs" aria-label="画面の切り替え" id="tabs">
+      <a href="#input" id="tabInput">入力</a>
+      <a href="#summary" id="tabSummary">集計</a>
+    </nav>
+  </div>
+</header>
+
+<!-- 回の一覧（?kai= の指定がないとき） -->
+<main id="list" class="wrap" hidden>
+  <p class="muted" style="margin-top:20px">取り組んだ回を選んでください。</p>
+  <ul class="rounds" id="roundList"></ul>
+</main>
+
+<!-- ===== 入力 ===== -->
+<main id="input" class="wrap" hidden>
+  <form class="form" id="form" novalidate>
+    <div class="who">
+      <div><label for="kumi">組</label><select id="kumi"><option value="">選択</option></select></div>
+      <div><label for="ban">出席番号</label><select id="ban"><option value="">選択</option></select></div>
+      <div class="nm"><label for="shimei">氏名</label><input id="shimei" autocomplete="name" placeholder="例：新宿 花子"></div>
+    </div>
+    <p class="loaded" id="loaded" hidden>前回送信した内容を読み込みました。直したい箇所を選び直して「再送信」を押してください。</p>
+    <p class="muted" style="margin:0 0 14px">すべての解答記号について、正解なら◯、不正解なら✕、空欄のままだった（未解答）なら‐を選んでください。</p>
+    <div id="qs"></div>
+  </form>
+  <div class="done" id="done" hidden>
+    <p class="muted" id="doneWho"></p>
+    <h2 id="doneTitle"></h2>
+    <p class="big" id="doneScore"></p>
+    <h3 class="copyh">「解答・解説」に記録する内容</h3>
+    <p class="muted" style="margin:0 0 6px">背表紙の自己採点集計表（◯の得点 / 配点）</p>
+    <div class="scroll"><table class="tr2" id="doneTbl"></table></div>
+    <p class="muted" style="margin:16px 0 6px">正解・配点一覧の出題分野表（分野ごとの得点 / 配点）</p>
+    <div class="scroll"><table class="tr2" id="fieldTbl"></table></div>
+    <div style="height:20px"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="send" id="back" type="button" style="background:var(--ink);color:var(--bg)">入力画面に戻って修正する</button>
+      <button class="ghost" id="again" type="button" hidden>別の生徒として入力する（試作用）</button>
+    </div>
+    <p class="muted" id="resent" hidden style="margin-top:12px">修正した内容で再送信しました。前回の送信内容は置き換えられています。</p>
+  </div>
+</main>
+<div class="bar" id="bar" hidden>
+  <div class="wrap">
+    <div class="prog">
+      <div class="t"><span>入力箇所 <b id="cnt">0</b> / <span id="tot"></span></span></div>
+      <div class="meter"><i id="mtr"></i></div>
+    </div>
+    <button class="jump" id="jump" type="button">入力待ちへ移動</button>
+    <button class="send" id="send" type="button" aria-disabled="true" hidden>送信</button>
+    <p class="msg" id="msg" hidden></p>
+  </div>
+</div>
+
+<!-- ===== 集計 ===== -->
+<section id="summary" class="wrap wide" hidden>
+  <div class="head">
+    <div><h2 id="dTitle">集計結果</h2></div>
+    <div class="live" id="live"><i></i><span id="liveTxt">接続中…</span></div>
+  </div>
+  <div class="filt" id="filt">
+    <div><label for="fKumi">組</label><select id="fKumi"><option value="">すべて</option></select></div>
+    <div><label for="fMin">得点</label><span class="rng"><input id="fMin" type="number" min="0" max="100" inputmode="numeric" placeholder="0">〜<input id="fMax" type="number" min="0" max="100" inputmode="numeric" placeholder="100"></span></div>
+    <button class="ghost" id="fReset" type="button">条件をクリア</button>
+    <p class="muted fcount" id="fCount"></p>
+  </div>
+  <p class="empty" id="empty" hidden>まだ提出がありません。送信されると、ここに自動で表示されます。</p>
+  <div id="dashBody">
+    <div class="stats" id="stats"></div>
+    <div class="panel">
+      <header><h2>得点分布</h2><span class="muted">10点ごとの人数</span></header>
+      <div class="hist" id="hist"></div>
+      <div class="hx" id="hx"></div>
+      <p class="mean" id="meanNote"></p>
+    </div>
+    <div class="panel">
+      <header><h2>設問ごとの正答率</h2><span class="muted">列の見出しを押すと並び替えます</span></header>
+      <div class="daisum" id="daisum"></div>
+      <div class="filt sub">
+        <div><label for="qDai">大問</label><select id="qDai"><option value="">すべて</option></select></div>
+        <div><label for="qField">分野</label><select id="qField"><option value="">すべて</option></select></div>
+        <label class="chk"><input type="checkbox" id="qLow">正答率50％未満のみ</label>
+      </div>
+      <div class="key"><span><i style="background:var(--ok)"></i>◯ 正解</span><span><i style="background:var(--ng)"></i>✕ 不正解</span><span><i style="background:var(--na)"></i>‐ 未解答</span><span><i style="background:var(--warn);border:1px solid var(--line)"></i>正答率50％未満の設問</span></div>
+      <div class="scroll"><table class="q" id="qtbl"></table></div>
+    </div>
+  </div>
+
+  <!-- 管理者だけに見える提出者一覧 -->
+  <div class="adminpanel" id="adminPanel" hidden>
+    <div class="head">
+      <h2>提出者一覧（<span id="nSub">0</span>人）</h2>
+      <button class="ghost" id="logout" type="button">管理者ログアウト</button>
+    </div>
+    <div class="filt">
+      <div class="grow"><label for="fName">氏名で検索</label><input id="fName" type="search" placeholder="例：佐藤"></div>
+      <p class="muted fcount">列の見出しを押すと並び替えます。上の組・得点の条件もこの一覧に反映されます。</p>
+    </div>
+    <div class="scroll"><table class="q" id="subs"></table></div>
+    <button class="ghost copy" id="copy" type="button">CSV形式でコピー</button>
+    <span class="muted" id="copyMsg"></span>
+  </div>
+  <button class="adminlink" id="adminLink" type="button">管理者</button>
+</section>
+
+<div class="modal" id="login" hidden role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <div class="box">
+    <h2 id="loginTitle">管理者ログイン</h2>
+    <label for="pw" class="muted" style="display:block;margin-top:10px">パスワード</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <p class="msg" id="loginMsg" hidden style="margin:0 0 10px"></p>
+    <div class="acts">
+      <button class="ghost" id="loginCancel" type="button">閉じる</button>
+      <button class="send" id="loginGo" type="button">ログイン</button>
+    </div>
+  </div>
+</div>
+
+<script>window.KAI = '5';  // この回の番号（rounds.js の '5' を使う）</script>
+<script src="rounds.js"></script>
+<script src="firebase-config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
