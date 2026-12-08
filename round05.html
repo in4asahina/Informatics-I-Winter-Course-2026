@@ -6,7 +6,7 @@
 <title>第5回 集計フォーム</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261208f">
+<link rel="stylesheet" href="style.css?v=20261208g">
 </head>
 <body>
 
@@ -115,6 +115,10 @@
     </div>
     <p class="muted" style="margin:0 0 8px">列の見出しを押すと並び替えます。上の組・得点の条件もこの一覧に反映されます。氏名は記録していません（組・出席番号で区別します）。</p>
     <div class="scroll"><table class="q" id="subs"></table></div>
+    <div class="bulk">
+      <button type="button" class="dbtn" id="delSel" disabled>選択した記録を削除</button>
+      <span id="delAsk" hidden><span class="q" id="delAskTxt"></span><button type="button" class="dbtn yes" id="delYes">削除する</button><button type="button" class="dbtn" id="delNo">やめる</button></span>
+    </div>
     <button class="ghost copy" id="csv" type="button">CSVで保存</button>
     <span class="muted" id="csvMsg"></span>
   </div>
@@ -135,8 +139,8 @@
 </div>
 
 <script>window.KAI = '5';  // この回の番号（rounds.js の '5' を使う）</script>
-<script src="rounds.js?v=20261208f"></script>
-<script src="firebase-config.js?v=20261208f"></script>
-<script type="module" src="app.js?v=20261208f"></script>
+<script src="rounds.js?v=20261208g"></script>
+<script src="firebase-config.js?v=20261208g"></script>
+<script type="module" src="app.js?v=20261208g"></script>
 </body>
 </html>

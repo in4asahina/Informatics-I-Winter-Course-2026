@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MARK = { o: '◯', x: '✕', n: '‐' };
 const FN = window.FIELDS;
-const APP_VERSION = '20261208f';   // 画面右下に表示する版番号（更新が反映されたかの確認用）
+const APP_VERSION = '20261208g';   // 画面右下に表示する版番号（更新が反映されたかの確認用）
 // 画面右上の接続状態
 function setConn(state, text) { const c = $('conn'); c.classList.remove('ok', 'bad'); if (state) c.classList.add(state); $('connTxt').textContent = text; }
 if (!window.FIREBASE_CONFIG) setConn('', 'Firebase未接続（試作モード）'); else setConn('', 'Firebase接続中…');
@@ -187,7 +187,8 @@ function start() {
   // ---------- 集計 ----------
   let PUB = [];      // 集計用（組・解答・得点。氏名なし）
   let PRIV = [];     // 提出者一覧（管理者のみ）
-  let isAdmin = false, askDel = null;
+  let isAdmin = false, askBulk = false;
+  const sel = new Set();   // 削除のために選んだ記録（組-番号）
   const qSort = { key: 'order', dir: 1 }, sSort = { key: 'kumi', dir: 1 };
   const f1 = x => x.toFixed(1);
   const pass = sc => { const k = $('fKumi').value, mn = $('fMin').value, mx = $('fMax').value; return r => (!k || r.kumi === k) && (mn === '' || calc(r.a) >= Number(mn)) && (mx === '' || calc(r.a) <= Number(mx)); };
@@ -237,11 +238,20 @@ function start() {
     DAIS.forEach(([k, , fn]) => sv[k] = r => sumOf(r.a, fn));
     const h = sv[sSort.key] || sv.kumi;
     const list = [...D].sort((a, b) => { const A = h(a), B = h(b); return (typeof A === 'string' ? A.localeCompare(B, 'ja') : A - B) * sSort.dir; });
-    $('subs').innerHTML = `<tr>${th('組', 'kumi', sSort)}${th('番号', 'ban', sSort, 'r')}${DAIS.map(([k, lb]) => th(lb, k, sSort, 'r')).join('')}${th('合計', 'total', sSort, 'r')}${th('送信回数', 'rev', sSort, 'r')}${th('最終送信', 't', sSort)}<th></th></tr>` +
-      (list.length ? list.map(r => { const key = r.kumi + '-' + r.ban; const ask = askDel === key;
-        return `<tr class="${ask ? 'asking' : ''}"><td>${esc(r.kumi)}</td><td class="n">${r.ban}</td>${DAIS.map(([, , fn]) => `<td class="n">${sumOf(r.a, fn)}</td>`).join('')}<td class="n"><b>${calc(r.a)}</b></td><td class="n">${r.rev}</td><td>${r.t.getMonth() + 1}/${r.t.getDate()} ${pad(r.t.getHours())}:${pad(r.t.getMinutes())}</td>` +
-          `<td class="del">${ask ? `<span class="q">${esc(r.kumi)}組${r.ban}番を削除しますか？</span><button type="button" class="dbtn yes" data-del="${esc(key)}">削除する</button><button type="button" class="dbtn" data-cancel="1">やめる</button>` : `<button type="button" class="dbtn" data-ask="${esc(key)}">削除</button>`}</td></tr>`; }).join('')
+    // 選択中の記録（表示中の行だけに絞る）
+    const shown = new Set(list.map(r => r.kumi + '-' + r.ban));
+    [...sel].forEach(k => { if (!shown.has(k)) sel.delete(k); });
+    const allOn = list.length > 0 && list.every(r => sel.has(r.kumi + '-' + r.ban));
+    $('subs').innerHTML = `<tr><th class="ck"><label class="allck"><span>すべて選択</span><input type="checkbox" id="ckAll" ${allOn ? 'checked' : ''} ${list.length ? '' : 'disabled'}></label></th>${th('組', 'kumi', sSort)}${th('番号', 'ban', sSort, 'r')}${DAIS.map(([k, lb]) => th(lb, k, sSort, 'r')).join('')}${th('合計', 'total', sSort, 'r')}${th('送信回数', 'rev', sSort, 'r')}${th('最終送信', 't', sSort)}</tr>` +
+      (list.length ? list.map(r => { const key = r.kumi + '-' + r.ban; const on = sel.has(key);
+        return `<tr class="${on ? 'picked' : ''}"><td class="ck"><input type="checkbox" class="ckOne" data-k="${esc(key)}" aria-label="${esc(r.kumi)}組${r.ban}番を選択" ${on ? 'checked' : ''}></td><td>${esc(r.kumi)}</td><td class="n">${r.ban}</td>${DAIS.map(([, , fn]) => `<td class="n">${sumOf(r.a, fn)}</td>`).join('')}<td class="n"><b>${calc(r.a)}</b></td><td class="n">${r.rev}</td><td>${r.t.getMonth() + 1}/${r.t.getDate()} ${pad(r.t.getHours())}:${pad(r.t.getMinutes())}</td></tr>`; }).join('')
         : `<tr><td colspan="${DAIS.length + 6}" class="muted">該当する提出者がいません</td></tr>`);
+    // 削除ボタンと確認
+    $('delSel').disabled = sel.size === 0;
+    $('delSel').textContent = sel.size ? `選択した${sel.size}件を削除` : '選択した記録を削除';
+    if (!sel.size) askBulk = false;
+    $('delAsk').hidden = !askBulk; $('delSel').hidden = askBulk;
+    $('delAskTxt').textContent = `${sel.size}件の記録をデータベースから削除します。元に戻せません。`;
   }
   function onSort(st, e) {
     const b = e.target.closest('button.sh'); if (!b) return; const k = b.dataset.k;
@@ -249,17 +259,23 @@ function start() {
     renderDash();
   }
   $('qtbl').addEventListener('click', e => onSort(qSort, e));
-  $('subs').addEventListener('click', async e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.ask) { askDel = b.dataset.ask; renderAdmin(); return; }
-    if (b.dataset.cancel) { askDel = null; renderAdmin(); return; }
-    if (b.dataset.del) {
-      const [kumi, ban] = b.dataset.del.split('-'); b.textContent = '削除中…'; b.disabled = true;
-      try { await store.remove(kumi, Number(ban)); askDel = null; $('csvMsg').textContent = `${kumi}組${ban}番の記録を削除しました。`; }
-      catch (err) { $('csvMsg').textContent = '削除できませんでした。Firebaseのルールが最新か確認してください。'; console.error(err); }
-      renderDash(); return;
-    }
-    onSort(sSort, e);
+  // チェックボックス（1件ずつ／すべて選択）
+  $('subs').addEventListener('change', e => {
+    const c = e.target; if (c.type !== 'checkbox') return;
+    if (c.id === 'ckAll') document.querySelectorAll('#subs .ckOne').forEach(x => c.checked ? sel.add(x.dataset.k) : sel.delete(x.dataset.k));
+    else c.checked ? sel.add(c.dataset.k) : sel.delete(c.dataset.k);
+    renderAdmin();
+  });
+  $('subs').addEventListener('click', e => { if (e.target.closest('button.sh')) onSort(sSort, e); });
+  // 選択した記録をまとめて削除（確認してから）
+  $('delSel').addEventListener('click', () => { if (sel.size) { askBulk = true; renderAdmin(); } });
+  $('delNo').addEventListener('click', () => { askBulk = false; renderAdmin(); });
+  $('delYes').addEventListener('click', async () => {
+    const keys = [...sel]; $('delYes').disabled = true; $('delYes').textContent = '削除中…';
+    try { await store.removeMany(keys); sel.clear(); $('csvMsg').textContent = `${keys.length}件の記録を削除しました。`; }
+    catch (err) { $('csvMsg').textContent = '削除できませんでした。Firebaseのルールが最新か確認してください。'; console.error(err); }
+    askBulk = false; $('delYes').disabled = false; $('delYes').textContent = '削除する';
+    renderDash();
   });
   ['fKumi', 'fMin', 'fMax', 'qDai', 'qField', 'qLow'].forEach(id => $(id).addEventListener('input', renderDash));
   $('fReset').addEventListener('click', () => { ['fKumi', 'fMin', 'fMax'].forEach(id => $(id).value = ''); renderDash(); });
@@ -349,7 +365,7 @@ function demoStore({ R, ITEMS, calc, setPub, setAdmin }) {
     },
     async login(pw) { if (pw !== String(window.ADMIN_PASSWORD)) throw new Error('bad'); admin = true; push(); },
     async logout() { admin = false; push(); },
-    async remove(kumi, ban) { const i = DATA.findIndex(r => r.kumi === kumi && r.ban === ban); if (i >= 0) DATA.splice(i, 1); push(); },
+    async removeMany(keys) { keys.forEach(k => { const i = DATA.findIndex(r => r.kumi + '-' + r.ban === k); if (i >= 0) DATA.splice(i, 1); }); push(); },
   };
 }
 
@@ -415,6 +431,7 @@ function firebaseStore({ R, ITEMS, enc, dec, calc, setPub, setAdmin }) {
     },
     async login(pw) { if (pw !== String(window.ADMIN_PASSWORD)) throw new Error('bad'); admin = true; push(); },
     async logout() { admin = false; push(); },
-    async remove(kumi, ban) { const { dbM, db } = await ready; await dbM.remove(dbM.ref(db, `seigo/${R.id}/${kumi}-${ban}`)); },
+    // まとめて削除：{ 'A-1': null, 'B-3': null, ... } を1回で書きこむ（null は削除の意味）
+    async removeMany(keys) { const { dbM, db } = await ready; const up = {}; keys.forEach(k => up[k] = null); await dbM.update(dbM.ref(db, `seigo/${R.id}`), up); },
   };
 }
