@@ -268,8 +268,9 @@ function start() {
   });
 
   // 管理者ログイン
-  const openLogin = () => { $('login').hidden = false; $('loginMsg').hidden = true; $('pw').value = ''; setTimeout(() => $('pw').focus(), 30); };
-  const closeLogin = () => { $('login').hidden = true; $('adminLink').focus(); };
+  const openLogin = () => { if (isAdmin) return; $('login').hidden = false; $('loginMsg').hidden = true; $('pw').value = ''; setTimeout(() => $('pw').focus(), 30); };
+  // 閉じたあとのフォーカス先：ログインできたら提出者一覧の見出し、閉じただけなら「管理者」リンク
+  const closeLogin = () => { $('login').hidden = true; if (isAdmin) { $('adminPanel').querySelector('h2').setAttribute('tabindex', '-1'); $('adminPanel').querySelector('h2').focus(); } else $('adminLink').focus(); };
   const doLogin = async () => {
     $('loginGo').textContent = '確認中…';
     try { await store.login($('pw').value); closeLogin(); }
@@ -279,7 +280,8 @@ function start() {
   $('adminLink').addEventListener('click', openLogin);
   $('loginCancel').addEventListener('click', closeLogin);
   $('loginGo').addEventListener('click', doLogin);
-  $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); if (e.key === 'Escape') closeLogin(); });
+  // Enter でログイン。preventDefault で、Enter が次の要素（「管理者」リンク）を押したことにならないようにする
+  $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doLogin(); } if (e.key === 'Escape') { e.preventDefault(); closeLogin(); } });
   $('login').addEventListener('click', e => { if (e.target === $('login')) closeLogin(); });
   $('logout').addEventListener('click', () => store.logout());
 
