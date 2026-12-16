@@ -293,12 +293,6 @@ tr.picked td{background:var(--warn)}
     <div><h2 id="dTitle">集計結果</h2></div>
     <div class="live" id="live"><i></i><span id="liveTxt">接続中…</span></div>
   </div>
-  <div class="filt" id="filt">
-    <div><label for="fKumi">組</label><select id="fKumi"><option value="">すべて</option></select></div>
-    <div><label for="fMin">得点</label><span class="rng"><input id="fMin" type="number" min="0" max="100" inputmode="numeric" placeholder="0">〜<input id="fMax" type="number" min="0" max="100" inputmode="numeric" placeholder="100"></span></div>
-    <button class="ghost" id="fReset" type="button">条件をクリア</button>
-    <p class="muted fcount" id="fCount"></p>
-  </div>
   <p class="empty" id="empty" hidden>まだ提出がありません。送信されると、ここに自動で表示されます。</p>
   <div id="dashBody">
     <div class="stats" id="stats"></div>
@@ -326,7 +320,7 @@ tr.picked td{background:var(--warn)}
       <h2>提出者一覧（<span id="nSub">0</span>人）</h2>
       <button class="ghost" id="logout" type="button">管理者ログアウト</button>
     </div>
-    <p class="muted" style="margin:0 0 8px">列の見出しを押すと並び替えます。上の組・得点の条件もこの一覧に反映されます。氏名は記録していません（組・出席番号で区別します）。</p>
+    <p class="muted" style="margin:0 0 8px">列の見出しを押すと並び替えます。氏名は記録していません（組・出席番号で区別します）。</p>
     <div class="scroll"><table class="q" id="subs"></table></div>
     <div class="bulk">
       <button type="button" class="dbtn" id="delSel" disabled>選択した記録を削除</button>
@@ -465,7 +459,7 @@ function start() {
   });
 
   // ---------- 入力フォーム ----------
-  'ABCDEFGH'.split('').forEach(k => { $('kumi').insertAdjacentHTML('beforeend', `<option>${k}</option>`); $('fKumi').insertAdjacentHTML('beforeend', `<option>${k}</option>`); });
+  'ABCDEFGH'.split('').forEach(k => { $('kumi').insertAdjacentHTML('beforeend', `<option>${k}</option>`); });
   for (let k = 1; k <= 45; k++) $('ban').insertAdjacentHTML('beforeend', `<option>${k}</option>`);
   R.q.forEach(d => $('qDai').insertAdjacentHTML('beforeend', `<option value="${d.n}">第${d.n}問</option>`));
   FN.forEach(([k, nm]) => { if (ITEMS.some(it => it.f === k)) $('qField').insertAdjacentHTML('beforeend', `<option value="${k}">${k} ${esc(nm)}</option>`); });
@@ -603,14 +597,13 @@ function start() {
   const sel = new Set();   // 削除のために選んだ記録（組-番号）
   const qSort = { key: 'order', dir: 1 }, sSort = { key: 'kumi', dir: 1 };
   const f1 = x => x.toFixed(1);
-  const pass = sc => { const k = $('fKumi').value, mn = $('fMin').value, mx = $('fMax').value; return r => (!k || r.kumi === k) && (mn === '' || calc(r.a) >= Number(mn)) && (mx === '' || calc(r.a) <= Number(mx)); };
+  const pass = () => () => true;   // 組・得点の絞り込みはなし（全員を表示）
   const th = (label, key, st, cls = '') => `<th class="${cls}" aria-sort="${st.key === key ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" class="sh" data-k="${key}">${label}</button></th>`;
 
   function renderDash() {
     const all = PUB.length;
-    $('empty').hidden = all > 0; $('dashBody').hidden = all === 0; $('filt').hidden = all === 0;
+    $('empty').hidden = all > 0; $('dashBody').hidden = all === 0;
     const D = PUB.filter(pass()); const n = D.length;
-    $('fCount').textContent = n === all ? `全${all}人を表示しています。` : `条件に合う ${n}人 / 全${all}人 を表示しています。`;
     renderAdmin();
     if (!all) return;
     if (!n) { $('stats').innerHTML = '<div><span>条件に合う生徒がいません</span><b>0</b><small>人</small></div>'; ['hist', 'hx', 'daisum', 'qtbl'].forEach(id => $(id).innerHTML = ''); return; }
@@ -689,8 +682,7 @@ function start() {
     askBulk = false; $('delYes').disabled = false; $('delYes').textContent = '削除する';
     renderDash();
   });
-  ['fKumi', 'fMin', 'fMax', 'qDai', 'qField', 'qLow'].forEach(id => $(id).addEventListener('input', renderDash));
-  $('fReset').addEventListener('click', () => { ['fKumi', 'fMin', 'fMax'].forEach(id => $(id).value = ''); renderDash(); });
+  ['qDai', 'qField', 'qLow'].forEach(id => $(id).addEventListener('input', renderDash));
   // CSV で保存（Excel で開けるよう、文字コードは BOM 付き UTF-8）
   $('csv').addEventListener('click', () => {
     const D = PRIV.filter(pass()).sort((a, b) => a.kumi.localeCompare(b.kumi) || a.ban - b.ban);
